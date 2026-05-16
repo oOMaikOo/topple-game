@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Topple! — Stack it. Don't drop it.</title>
+    <meta name="description" content="A block-stacking arcade game where one tap decides everything. Free on the App Store.">
+    <meta property="og:title" content="Topple!">
+    <meta property="og:description" content="Stack it. Don't drop it. Free on iOS.">
+    <meta property="og:image" content="icon.png">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --purple: #7c3aed;
+            --purple-light: #a855f7;
+            --cyan: #22d3ee;
+            --bg: #06040f;
+            --bg2: #0d0920;
+            --text: #f0eeff;
+            --muted: rgba(240,238,255,0.50);
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* ── HERO ─────────────────────────────────────────────────────────── */
+        .hero {
+            min-height: 100svh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 60px 24px 80px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 70% 55% at 50% 40%, rgba(124,58,237,0.22) 0%, transparent 70%),
+                radial-gradient(ellipse 50% 40% at 20% 80%, rgba(34,211,238,0.08) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        /* Grid lines */
+        .hero::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+            background-size: 80px 80px;
+            pointer-events: none;
+        }
+
+        .icon {
+            width: 120px;
+            height: 120px;
+            border-radius: 26px;
+            box-shadow: 0 8px 48px rgba(124,58,237,0.55), 0 2px 12px rgba(0,0,0,0.6);
+            margin-bottom: 28px;
+            position: relative;
+            z-index: 1;
+            animation: float 3.6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50%       { transform: translateY(-10px); }
+        }
+
+        .hero h1 {
+            font-size: clamp(3.2rem, 10vw, 6rem);
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #fff 30%, var(--purple-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            position: relative;
+            z-index: 1;
+            line-height: 1.05;
+        }
+
+        .tagline {
+            font-size: clamp(1rem, 3vw, 1.3rem);
+            color: var(--muted);
+            margin-top: 14px;
+            font-weight: 500;
+            letter-spacing: 0.01em;
+            position: relative;
+            z-index: 1;
+        }
+
+        .badges {
+            display: flex;
+            gap: 16px;
+            margin-top: 40px;
+            flex-wrap: wrap;
+            justify-content: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .badge-appstore {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: #fff;
+            color: #000;
+            border-radius: 14px;
+            padding: 12px 22px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            text-decoration: none;
+            transition: transform 0.18s, box-shadow 0.18s;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+        }
+
+        .badge-appstore:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+        }
+
+        .badge-appstore svg { width: 22px; height: 22px; }
+
+        /* ── PREVIEW BLOCKS ───────────────────────────────────────────────── */
+        .blocks-preview {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            margin-top: 60px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .block {
+            border-radius: 10px;
+            height: 34px;
+            animation: sway 2.2s ease-in-out infinite;
+        }
+
+        .block:nth-child(1) { width: 180px; background: linear-gradient(135deg,#ff9955,#d94a10); animation-delay: 0s; }
+        .block:nth-child(2) { width: 152px; background: linear-gradient(135deg,#f472b6,#be185d); animation-delay: 0.1s; }
+        .block:nth-child(3) { width: 128px; background: linear-gradient(135deg,#34d399,#065f46); animation-delay: 0.2s; }
+        .block:nth-child(4) { width: 108px; background: linear-gradient(135deg,#fbbf24,#b45309); animation-delay: 0.3s; }
+        .block:nth-child(5) {
+            width: 90px;
+            background: linear-gradient(135deg,#38bdf8,#0369a1);
+            animation: swayTop 1.4s ease-in-out infinite;
+            transform-origin: center;
+        }
+
+        @keyframes sway {
+            0%,100% { transform: translateX(0); }
+            50%      { transform: translateX(4px); }
+        }
+
+        @keyframes swayTop {
+            0%   { transform: rotate(-12deg) translateX(-30px); }
+            100% { transform: rotate(12deg)  translateX(30px); }
+        }
+
+        /* ── FEATURES ─────────────────────────────────────────────────────── */
+        .section {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 80px 24px;
+        }
+
+        .section-label {
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.18em;
+            color: var(--purple-light);
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .section h2 {
+            font-size: clamp(1.8rem, 5vw, 2.6rem);
+            font-weight: 900;
+            line-height: 1.15;
+            margin-bottom: 48px;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+        }
+
+        .feature {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 18px;
+            padding: 28px 24px;
+            transition: border-color 0.2s, transform 0.2s;
+        }
+
+        .feature:hover {
+            border-color: rgba(124,58,237,0.45);
+            transform: translateY(-3px);
+        }
+
+        .feature-icon {
+            font-size: 2rem;
+            margin-bottom: 14px;
+            display: block;
+        }
+
+        .feature h3 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .feature p {
+            font-size: 0.92rem;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        /* ── STAGES ───────────────────────────────────────────────────────── */
+        .stages-section {
+            background: var(--bg2);
+            padding: 80px 24px;
+        }
+
+        .stages-inner {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .stage-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 40px;
+        }
+
+        .stage-row {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            background: rgba(255,255,255,0.035);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 14px;
+            padding: 18px 24px;
+        }
+
+        .stage-num {
+            font-size: 1.4rem;
+            font-weight: 900;
+            min-width: 36px;
+            background: linear-gradient(135deg, var(--purple-light), var(--cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stage-name {
+            font-size: 1rem;
+            font-weight: 800;
+            min-width: 90px;
+        }
+
+        .stage-desc {
+            font-size: 0.88rem;
+            color: var(--muted);
+        }
+
+        .stage-bar-wrap { flex: 1; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; }
+        .stage-bar { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--purple), var(--purple-light)); }
+
+        /* ── HOW TO PLAY ─────────────────────────────────────────────────── */
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-top: 40px;
+            counter-reset: steps;
+        }
+
+        .step {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px;
+            padding: 28px 20px;
+            counter-increment: steps;
+            position: relative;
+        }
+
+        .step::before {
+            content: counter(steps);
+            position: absolute;
+            top: -14px;
+            left: 20px;
+            background: linear-gradient(135deg, var(--purple), var(--purple-light));
+            color: #fff;
+            font-size: 0.8rem;
+            font-weight: 900;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .step p { font-size: 0.95rem; color: var(--muted); line-height: 1.6; margin-top: 8px; }
+        .step strong { color: var(--text); }
+
+        /* ── CTA ─────────────────────────────────────────────────────────── */
+        .cta-section {
+            text-align: center;
+            padding: 100px 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-section::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(124,58,237,0.18) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .cta-section h2 {
+            font-size: clamp(2rem, 6vw, 3.2rem);
+            font-weight: 900;
+            margin-bottom: 14px;
+        }
+
+        .cta-section p { color: var(--muted); font-size: 1.1rem; margin-bottom: 40px; }
+
+        /* ── FOOTER ──────────────────────────────────────────────────────── */
+        footer {
+            border-top: 1px solid rgba(255,255,255,0.07);
+            padding: 32px 24px;
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        footer a { color: var(--purple-light); text-decoration: none; }
+        footer a:hover { text-decoration: underline; }
+
+        /* ── DIVIDER ─────────────────────────────────────────────────────── */
+        .divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+            margin: 0 24px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ── HERO ──────────────────────────────────────────────────────────────── -->
+<section class="hero">
+    <img class="icon" src="icon.png" alt="Topple! App Icon">
+    <h1>TOPPLE!</h1>
+    <p class="tagline">Stack it. Don't drop it.</p>
+
+    <div class="badges">
+        <a class="badge-appstore" href="YOUR_APP_STORE_LINK" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/>
+            </svg>
+            Download on the App Store
+        </a>
+    </div>
+
+    <div class="blocks-preview">
+        <div class="block"></div>
+        <div class="block"></div>
+        <div class="block"></div>
+        <div class="block"></div>
+        <div class="block"></div>
+    </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── HOW TO PLAY ────────────────────────────────────────────────────────── -->
+<section class="section">
+    <p class="section-label">How it works</p>
+    <h2>One tap. Pure physics.</h2>
+
+    <div class="steps">
+        <div class="step">
+            <p><strong>Watch the block swing</strong> left and right above your tower.</p>
+        </div>
+        <div class="step">
+            <p><strong>Tap at the right moment</strong> to drop it. Timing is everything.</p>
+        </div>
+        <div class="step">
+            <p><strong>Land it perfectly</strong> centred for a PERFECT bonus and a score multiplier.</p>
+        </div>
+        <div class="step">
+            <p><strong>Keep stacking.</strong> Each block gets harder. One bad drop ends it all.</p>
+        </div>
+    </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── FEATURES ───────────────────────────────────────────────────────────── -->
+<section class="section">
+    <p class="section-label">Features</p>
+    <h2>Simple to learn.<br>Impossible to master.</h2>
+
+    <div class="features">
+        <div class="feature">
+            <span class="feature-icon">🌀</span>
+            <h3>Real Physics</h3>
+            <p>Every block obeys gravity. Stacks wobble, lean, and collapse for real — no cheating.</p>
+        </div>
+        <div class="feature">
+            <span class="feature-icon">🌬️</span>
+            <h3>Wind & Weather</h3>
+            <p>Higher stages bring powerful winds that push your block mid-drop. Adapt or fall.</p>
+        </div>
+        <div class="feature">
+            <span class="feature-icon">🧩</span>
+            <h3>Unlock All Shapes</h3>
+            <p>Diamonds, L-shapes, T-shapes — each with unique physics that changes everything.</p>
+        </div>
+        <div class="feature">
+            <span class="feature-icon">🏆</span>
+            <h3>Game Center</h3>
+            <p>Submit your score and compete on the global leaderboard. Who stacks highest?</p>
+        </div>
+        <div class="feature">
+            <span class="feature-icon">🎨</span>
+            <h3>Tron Theme</h3>
+            <p>Flip to neon-glowing Tron mode for a completely different visual experience.</p>
+        </div>
+        <div class="feature">
+            <span class="feature-icon">📳</span>
+            <h3>Haptic Feedback</h3>
+            <p>Feel every placement, every combo, every crash — satisfying down to the vibration.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ── STAGES ──────────────────────────────────────────────────────────────── -->
+<section class="stages-section">
+    <div class="stages-inner">
+        <p class="section-label">5 Stages of Chaos</p>
+        <h2>Start steady. Get stormy.</h2>
+
+        <div class="stage-list">
+            <div class="stage-row">
+                <span class="stage-num">1</span>
+                <span class="stage-name">STEADY</span>
+                <span class="stage-desc">Gentle swings. Build your foundation.</span>
+                <div class="stage-bar-wrap"><div class="stage-bar" style="width:20%"></div></div>
+            </div>
+            <div class="stage-row">
+                <span class="stage-num">2</span>
+                <span class="stage-name">BREEZY</span>
+                <span class="stage-desc">First hints of wind. Narrower blocks appear.</span>
+                <div class="stage-bar-wrap"><div class="stage-bar" style="width:40%"></div></div>
+            </div>
+            <div class="stage-row">
+                <span class="stage-num">3</span>
+                <span class="stage-name">WINDY</span>
+                <span class="stage-desc">Strong gusts. Special shapes unlock.</span>
+                <div class="stage-bar-wrap"><div class="stage-bar" style="width:60%"></div></div>
+            </div>
+            <div class="stage-row">
+                <span class="stage-num">4</span>
+                <span class="stage-name">STORMY</span>
+                <span class="stage-desc">Relentless swings. Every placement counts.</span>
+                <div class="stage-bar-wrap"><div class="stage-bar" style="width:80%"></div></div>
+            </div>
+            <div class="stage-row">
+                <span class="stage-num">5</span>
+                <span class="stage-name">CHAOS</span>
+                <span class="stage-desc">Maximum speed. Maximum wind. Good luck.</span>
+                <div class="stage-bar-wrap"><div class="stage-bar" style="width:100%"></div></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── CTA ────────────────────────────────────────────────────────────────── -->
+<section class="cta-section">
+    <h2>Ready to topple?</h2>
+    <p>Free to play. One-time unlock. No ads. No subscriptions.</p>
+    <a class="badge-appstore" href="YOUR_APP_STORE_LINK" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor" style="width:22px;height:22px">
+            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/>
+        </svg>
+        Download on the App Store
+    </a>
+</section>
+
+<!-- ── FOOTER ─────────────────────────────────────────────────────────────── -->
+<footer>
+    <p>
+        Topple! &copy; 2025 MacGyver &nbsp;·&nbsp;
+        <a href="https://oomaikoo.github.io/topple-privacy/">Privacy Policy</a>
+        &nbsp;·&nbsp;
+        <a href="mailto:vw9g5gqqm5@privaterelay.appleid.com">Support</a>
+    </p>
+</footer>
+
+</body>
+</html>
